@@ -164,5 +164,14 @@ function isSameAuthorityOrigin(origin: string, host: string): boolean {
       : undefined
   if (scheme === undefined) return false
   const hostUrl = parseAuthority(host, scheme)
-  return hostUrl !== undefined && originUrl.host === hostUrl.host
+  if (hostUrl === undefined) return false
+  // Hostname must match: an Origin naming a different host is cross-site.
+  if (originUrl.hostname !== hostUrl.hostname) return false
+  // Chrome sends `Origin: http://127.0.0.1` without the port for loopback
+  // addresses even when the page is served on a non-default port, so an
+  // Origin that omits the port is accepted for loopback hosts. For other
+  // hosts the default-port normalization performed by WHATWG (which strips
+  // 80/443 from both sides) already covers the matching case.
+  if (isLoopbackHostname(hostUrl.hostname) && originUrl.port === '') return true
+  return originUrl.port === hostUrl.port
 }

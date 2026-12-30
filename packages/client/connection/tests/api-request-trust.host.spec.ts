@@ -95,6 +95,15 @@ describe('isTrustedApiRequest', () => {
     expect(isTrustedApiRequest(request({ host: 'harness.internal', origin: 'http://harness.internal' }), ['bad entry'])).toBe(false)
   })
 
+  it('accepts a port-less Origin for a loopback Host, as Chrome serializes it', () => {
+    // Chrome 150+ serializes a loopback Origin without the port.
+    expect(isTrustedApiRequest(request({ host: '127.0.0.1:3080', origin: 'http://127.0.0.1' }), [])).toBe(true)
+    expect(isTrustedApiRequest(request({ host: '[::1]:3080', origin: 'http://[::1]' }), [])).toBe(true)
+    expect(isTrustedApiRequest(request({ host: '127.0.0.1:3080', origin: 'http://127.0.0.1:9999' }), [])).toBe(false)
+    expect(isTrustedApiRequest(request({ host: '127.0.0.1:3080', origin: 'http://localhost' }), [])).toBe(false)
+    expect(isTrustedApiRequest(request({ host: 'harness.internal:3080', origin: 'http://harness.internal' }), ['harness.internal'])).toBe(false)
+  })
+
   it('refuses cross-origin browser markers even on a loopback Host', () => {
     // Origin present and different → cross-site request that survived preflight rules.
     expect(isTrustedApiRequest(request({ host: '127.0.0.1:3080', origin: 'http://evil.example' }), [])).toBe(false)
